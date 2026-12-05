@@ -29,8 +29,6 @@ const MODEL = 'openai/gpt-oss-120b';
 function getWeatherDetails({ city }) {
   const data = {
     belgaum: '10°C, Partly Cloudy',
-    bangalore: '25°C, Sunny',
-    mumbai: '30°C, Humid',
   };
   return data[city.toLowerCase()] ?? 'Weather data not available for this city.';
 }
