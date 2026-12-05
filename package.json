@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "types": "module",
-  "type":"module",
+  "type": "commonjs",
   "scripts": {
     "start": "node server.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -12,7 +12,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "express-rate-limit": "^8.7.5",
     "openai": "^7.68.0",
