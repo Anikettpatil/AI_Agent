@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "server.mjs": {
+      "includeFiles": "public/**"
+    }
+  }
+}
