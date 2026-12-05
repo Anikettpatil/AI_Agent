@@ -127,7 +127,7 @@ app.post('/api/chat', async (req, res) => {
 
 if (!process.env.VERCEL) {
   const PORT = process.env.PORT || 3000;
-  app.listen(PORT, () => console.log(`Open http://localhost:${PORT}`));
+  app.listen(PORT, () => console.log(`Running on port ${PORT}`));
 }
 
 export default app;
