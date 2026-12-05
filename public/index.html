@@ -28,7 +28,7 @@
       <div class="msg agent">Hi! Ask me about the weather in Belgaum, Bangalore or Mumbai, or give me a calculation.</div>
     </div>
     <form id="form">
-      <input id="input" placeholder="Type a message..." autocomplete="off" />
+      <input id="input" placeholder="Type a message..." autocomplete="off" maxlength="500" />
       <button id="send">Send</button>
     </form>
   </div>
@@ -38,7 +38,7 @@
     const form = document.getElementById('form');
     const input = document.getElementById('input');
     const send = document.getElementById('send');
-    let sessionId = null;
+    let history = [];
 
     function add(text, cls) {
       const div = document.createElement('div');
@@ -63,24 +63,33 @@
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId, message: text }),
+          body: JSON.stringify({ history, message: text }),
         });
-        const data = await res.json();
+        const raw = await res.text();
         thinking.remove();
+
+        let data;
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          add(`Bad reply (status ${res.status}): ${raw.slice(0, 200) || '(empty)'}`, 'error');
+          return;
+        }
 
         if (!res.ok) {
           add('Error: ' + data.error, 'error');
         } else {
-          sessionId = data.sessionId;
           data.tools.forEach(t => add(`tool: ${t.name}(${t.args}) → ${t.result}`, 'tool'));
           add(data.reply, 'agent');
+          history.push({ role: 'user', content: text }, { role: 'assistant', content: data.reply });
         }
       } catch (err) {
         thinking.remove();
         add('Network error: ' + err.message, 'error');
+      } finally {
+        send.disabled = false;
+        input.focus();
       }
-      send.disabled = false;
-      input.focus();
     });
   </script>
 </body>

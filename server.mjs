@@ -76,20 +76,25 @@ Use getWeatherDetails for weather questions and calculate for arithmetic.
 If no tool is needed, answer directly. Reply in plain text without markdown.`;
 
 // ---------- chat history per browser session ----------
-const sessions = new Map();
-
 app.post('/api/chat', async (req, res) => {
-  const { sessionId, message } = req.body ?? {};
+  const { history = [], message } = req.body ?? {};
   if (!message || !message.trim()) {
     return res.status(400).json({ error: 'Message is required.' });
   }
+  if (message.length > 500) {
+    return res.status(400).json({ error: 'Message too long (max 500 characters).' });
+  }
 
-  const id = sessionId || randomUUID();
-  if (!sessions.has(id)) sessions.set(id, [{ role: 'system', content: SYSTEM_PROMPT }]);
-  const messages = sessions.get(id);
-  const startLength = messages.length;
+  const past = (Array.isArray(history) ? history : [])
+    .slice(-20)
+    .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .map(m => ({ role: m.role, content: m.content.slice(0, 1000) }));
 
-  messages.push({ role: 'user', content: message });
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    ...past,
+    { role: 'user', content: message },
+  ];
   const toolLog = [];
 
   try {
@@ -99,7 +104,7 @@ app.post('/api/chat', async (req, res) => {
       messages.push(msg);
 
       if (!msg.tool_calls || msg.tool_calls.length === 0) {
-        return res.json({ sessionId: id, reply: msg.content, tools: toolLog });
+        return res.json({ reply: msg.content, tools: toolLog });
       }
 
       for (const call of msg.tool_calls) {
@@ -114,19 +119,15 @@ app.post('/api/chat', async (req, res) => {
         messages.push({ role: 'tool', tool_call_id: call.id, content: String(result) });
       }
     }
-    messages.length = startLength; // undo this turn
     res.status(500).json({ error: 'Too many tool steps. Try rephrasing.' });
   } catch (err) {
-    messages.length = startLength; // keep history valid after a failure
     res.status(500).json({ error: `${err.status ?? ''} ${err.message}`.trim() });
   }
-  if (message.length > 500) {
-  return res.status(400).json({ error: 'Message too long (max 500 characters).' });
-}
-if (sessions.size > 500) {
-  sessions.delete(sessions.keys().next().value); // drop the oldest chat
-}
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Running on port ${PORT}`));
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => console.log(`Open http://localhost:${PORT}`));
+}
+
+export default app;
